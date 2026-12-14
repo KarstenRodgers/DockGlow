@@ -4,7 +4,7 @@
 <title>DockGlow | 解决 macOS 26、27 深色壁纸下 Dock 指示灯看不清的问题</title><meta name="description" content="macOS 26 或 27 升级后，深色壁纸下 Dock 运行指示灯看不清？DockGlow 根据每个图标下方的壁纸亮度自动反白，免费使用，无需录屏。">
 <link rel="canonical" href="https://karstenrodgers.github.io/DockGlow/zh.html"><link rel="alternate" hreflang="en" href="https://karstenrodgers.github.io/DockGlow/"><link rel="alternate" hreflang="zh-Hans" href="https://karstenrodgers.github.io/DockGlow/zh.html">
 <meta property="og:type" content="website"><meta property="og:title" content="DockGlow | 解决 macOS 26、27 深色壁纸下 Dock 指示灯看不清的问题"><meta property="og:image" content="https://karstenrodgers.github.io/DockGlow/assets/icon.png"><meta property="og:description" content="macOS 26 或 27 升级后，深色壁纸下 Dock 运行指示灯看不清？DockGlow 根据每个图标下方的壁纸亮度自动反白，免费使用，无需录屏。"><meta property="og:url" content="https://karstenrodgers.github.io/DockGlow/zh.html">
-<link rel="icon" href="assets/icon.png"><link rel="preload" as="image" href="assets/coast.png"><link rel="stylesheet" href="style.css?v=114"><script src="app.js?v=114" defer></script>
+<link rel="icon" href="assets/icon.png"><link rel="preload" as="image" href="assets/coast.png"><link rel="stylesheet" href="style.css?v=114b"><script src="app.js?v=114b" defer></script>
 </head><body>
 <main><section class="hero" id="home">
 <img class="wall" alt="" src="assets/coast.png" fetchpriority="high">
@@ -20,7 +20,7 @@
 </div>
 <div class="demo">
 <div class="dock" role="group" aria-label="Dock 互动演示" aria-describedby="drag-hint">
-<button type="button" class="tile app run" aria-label="移除访达" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/finder.png"></button>
+<span class="tile fixed app run"><img draggable="false" alt="访达" src="assets/mac/finder.png"></span>
 <button type="button" class="tile app extra" aria-label="移除应用" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/apps.png"></button>
 <button type="button" class="tile app run" aria-label="移除Safari" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/safari.png"></button>
 <button type="button" class="tile app run" aria-label="移除邮件" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/mail.png"></button>
@@ -29,11 +29,10 @@
 <button type="button" class="tile app run" aria-label="移除音乐" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/music.png"></button>
 <button type="button" class="tile app" aria-label="移除系统设置" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/settings.png"></button>
 <span class="rule" aria-hidden="true"></span>
-<button type="button" class="tile file extra" aria-label="移除下载" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/downloads.png"></button>
-<button type="button" class="tile file" aria-label="移除废纸篓" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/trash.png"></button>
+<span class="tile fixed file"><img draggable="false" alt="废纸篓" src="assets/mac/trash.png"></span>
 </div>
 <button type="button" role="switch" aria-label="预览 DockGlow" aria-checked="true" data-on="开" data-off="关">DockGlow<span class="switch"></span><span id="state">开</span></button>
-<div class="dock-help"><span id="drag-hint">把图标拖出 Dock，松手即可移除。</span><button type="button" id="restore" hidden>恢复所有图标</button></div>
+<div class="dock-help"><span id="drag-hint">把应用拖出 Dock，松手即可移除。</span><button type="button" id="restore" hidden>恢复所有图标</button></div>
 </div></section>
 <section id="features"><div class="shell features"><div>
 <h2>小小的点，清晰可见。</h2>

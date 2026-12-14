@@ -4,7 +4,7 @@
 <title>DockGlow for Mac | See running apps on dark wallpapers</title><meta name="description" content="DockGlow turns running-app indicators white on dark parts of your Mac wallpaper. Free for macOS 14 and later. No screen recording required.">
 <link rel="canonical" href="https://karstenrodgers.github.io/DockGlow/"><link rel="alternate" hreflang="en" href="https://karstenrodgers.github.io/DockGlow/"><link rel="alternate" hreflang="zh-Hans" href="https://karstenrodgers.github.io/DockGlow/zh.html">
 <meta property="og:type" content="website"><meta property="og:title" content="DockGlow for Mac | See running apps on dark wallpapers"><meta property="og:image" content="https://karstenrodgers.github.io/DockGlow/assets/icon.png"><meta property="og:description" content="DockGlow turns running-app indicators white on dark parts of your Mac wallpaper. Free for macOS 14 and later. No screen recording required."><meta property="og:url" content="https://karstenrodgers.github.io/DockGlow/">
-<link rel="icon" href="assets/icon.png"><link rel="preload" as="image" href="assets/coast.png"><link rel="stylesheet" href="style.css?v=114"><script src="app.js?v=114" defer></script>
+<link rel="icon" href="assets/icon.png"><link rel="preload" as="image" href="assets/coast.png"><link rel="stylesheet" href="style.css?v=114b"><script src="app.js?v=114b" defer></script>
 </head><body>
 <main><section class="hero" id="home">
 <img class="wall" alt="" src="assets/coast.png" fetchpriority="high">
@@ -20,7 +20,7 @@
 </div>
 <div class="demo">
 <div class="dock" role="group" aria-label="Interactive Dock preview" aria-describedby="drag-hint">
-<button type="button" class="tile app run" aria-label="Remove Finder" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/finder.png"></button>
+<span class="tile fixed app run"><img draggable="false" alt="Finder" src="assets/mac/finder.png"></span>
 <button type="button" class="tile app extra" aria-label="Remove Apps" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/apps.png"></button>
 <button type="button" class="tile app run" aria-label="Remove Safari" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/safari.png"></button>
 <button type="button" class="tile app run" aria-label="Remove Mail" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/mail.png"></button>
@@ -29,11 +29,10 @@
 <button type="button" class="tile app run" aria-label="Remove Music" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/music.png"></button>
 <button type="button" class="tile app" aria-label="Remove System Settings" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/settings.png"></button>
 <span class="rule" aria-hidden="true"></span>
-<button type="button" class="tile file extra" aria-label="Remove Downloads" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/downloads.png"></button>
-<button type="button" class="tile file" aria-label="Remove Trash" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/trash.png"></button>
+<span class="tile fixed file"><img draggable="false" alt="Trash" src="assets/mac/trash.png"></span>
 </div>
 <button type="button" role="switch" aria-label="Preview DockGlow" aria-checked="true" data-on="On" data-off="Off">DockGlow<span class="switch"></span><span id="state">On</span></button>
-<div class="dock-help"><span id="drag-hint">Drag an icon out of the Dock to remove it.</span><button type="button" id="restore" hidden>Restore all icons</button></div>
+<div class="dock-help"><span id="drag-hint">Drag an app out of the Dock to remove it.</span><button type="button" id="restore" hidden>Restore all icons</button></div>
 </div></section>
 <section id="features"><div class="shell features"><div>
 <h2>A small change in contrast.</h2>

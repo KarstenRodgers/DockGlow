@@ -12,8 +12,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape' && languages.open){l
 
 // All changes are temporary and confined to this demo.
 const dock = demo.querySelector('.dock');
-const tiles = Array.from(dock.querySelectorAll('.tile'));
-const rule = dock.querySelector('.rule');
+const tiles = Array.from(dock.querySelectorAll('button.tile'));
 const restore = document.querySelector('#restore');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let drag = null;
@@ -21,8 +20,6 @@ let drag = null;
 function updateDock(change) {
   const before = new Map(Array.from(dock.children, el => [el, el.getBoundingClientRect()]));
   change();
-  const visible = tiles.filter(tile => tile.offsetWidth);
-  rule.hidden = !['app', 'file'].every(group => visible.some(tile => tile.classList.contains(group)));
   restore.hidden = !tiles.some(tile => tile.hidden);
   if (reduced.matches) return;
   for (const [tile, rect] of before) {
@@ -96,7 +93,7 @@ function finish(commit) {
 function cancel() { finish(false); }
 
 dock.addEventListener('pointerdown', e => {
-  const tile = e.target.closest('.tile');
+  const tile = e.target.closest('button.tile');
   if (!tile || drag || !e.isPrimary || e.button !== 0) return;
   tile.setPointerCapture(e.pointerId);
   drag = {tile,id:e.pointerId,startX:e.clientX,startY:e.clientY,
@@ -110,16 +107,16 @@ for (const name of ['pointercancel','lostpointercapture']) {
   dock.addEventListener(name,e => { if (drag && e.pointerId === drag.id) cancel(); });
 }
 window.addEventListener('blur', cancel);
-window.addEventListener('resize', () => { cancel(); updateDock(() => {}); });
+window.addEventListener('resize', cancel);
 window.addEventListener('keydown', e => { if (e.key === 'Escape') cancel(); });
 dock.addEventListener('keydown', e => {
-  if (e.target.matches('.tile') && ['Delete','Backspace'].includes(e.key)) {
+  if (e.target.matches('button.tile') && ['Delete','Backspace'].includes(e.key)) {
     e.preventDefault();
     cancel();
     removeTile(e.target,true);
   }
 });
 dock.addEventListener('click', e => {
-  const tile = e.target.closest('.tile');
+  const tile = e.target.closest('button.tile');
   if (tile && e.detail === 0 && !drag) removeTile(tile,true);
 });

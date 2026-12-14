@@ -31,6 +31,7 @@ function updateDock(change) {
 }
 
 function removeTile(tile, keyboard = false) {
+  if (!tiles.includes(tile)) return;
   updateDock(() => { tile.hidden = true; });
   if (keyboard) restore.focus({preventScroll:true});
 }
@@ -60,7 +61,9 @@ function move(event) {
     document.body.classList.add('drag-active');
   }
   const {left,top,right,bottom} = drag.bounds;
-  drag.away = event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  // Finder and Trash follow the pointer but never offer removal.
+  const outside = event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  drag.away = outside && tiles.includes(drag.tile);
   drag.ghost.classList.toggle('remove',drag.away);
   drag.ghost.style.transform = 'translate3d('+(drag.rect.left+dx)+'px,'+(drag.rect.top+dy)+'px,0) scale(1.12)';
 }
@@ -87,14 +90,15 @@ function finish(commit) {
     const {left,top} = tile.getBoundingClientRect();
     const pos = new DOMMatrix(ghost.style.transform);
     tile.firstElementChild.animate([{transform:'translate('+(pos.m41-left)+'px,'+(pos.m42-top)+'px) scale(1.12)'},
-                  {transform:'none'}],{duration:175,easing:'ease-out'});
+                  {transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.83,.32,1.06)'});
   }
 }
 function cancel() { finish(false); }
 
 dock.addEventListener('pointerdown', e => {
-  const tile = e.target.closest('button.tile');
+  const tile = e.target.closest('.tile');
   if (!tile || drag || !e.isPrimary || e.button !== 0) return;
+  tile.firstElementChild.getAnimations().forEach(animation => animation.cancel());
   tile.setPointerCapture(e.pointerId);
   drag = {tile,id:e.pointerId,startX:e.clientX,startY:e.clientY,
           rect:tile.getBoundingClientRect(),bounds:dock.getBoundingClientRect()};

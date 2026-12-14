@@ -14,10 +14,21 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var samples:SampleMap?
     private var loading = false
     private var lastCheck:TimeInterval = -100
-    private var lastTick:TimeInterval = -100
+    private let tracker = DockTracker()
+    private var monitor:Any?
+    private var dockWatcher:DispatchSourceFileSystemObject?
+    private var dragStartedInDock = false
+    private var dragGeneration = 0
+    private var watchedMod:Int?
+    private var nextFull:TimeInterval = 0
+    private var nextEstimate:TimeInterval = 0
+    private var trackingUntil:TimeInterval = 0
+    private var movingTimer:Timer?
+    private var trusted = false
+    private var pointer = CGPoint.zero
     private var paused = false
     private var sleeping = false
-    private var precise:Bool {settings.bool(forKey:"precise") && AXIsProcessTrusted()}
+    private var precise:Bool {settings.bool(forKey:"precise") && trusted}
     private var always:Bool {settings.bool(forKey:"always")}
     private var distance:CGFloat {settings.double(forKey:"distance")}
     private var offset:CGFloat {settings.double(forKey:"offset")}
@@ -35,18 +46,50 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = menu
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.activeSpaceDidChangeNotification,NSWorkspace.didLaunchApplicationNotification,
-                     NSWorkspace.didTerminateApplicationNotification,NSWorkspace.screensDidWakeNotification,
+                     NSWorkspace.didTerminateApplicationNotification,NSWorkspace.didHideApplicationNotification,NSWorkspace.didUnhideApplicationNotification,NSWorkspace.screensDidWakeNotification,
                      NSWorkspace.screensDidSleepNotification,NSWorkspace.sessionDidResignActiveNotification,
                      NSWorkspace.sessionDidBecomeActiveNotification] {
             center.addObserver(self,selector:#selector(changed(_:)),name:name,object:nil)
         }
         NotificationCenter.default.addObserver(self,selector:#selector(changed(_:)),name:NSApplication.didChangeScreenParametersNotification,object:nil)
-        let t = Timer(timeInterval:0.20,repeats:true) { [weak self] _ in self?.refresh() }
+        center.addObserver(self,selector:#selector(activity),name:NSWorkspace.didActivateApplicationNotification,object:nil)
+        // Watch the public preferences file for changes to pinned and recent tiles.
+        // Opening with O_EVTONLY never writes preferences or reads file contents.
+        observeDockPreferences()
+        watchedMod = prefs.values["mod-count"] as? Int
+        // Compare pointer position only to Dock / minimize regions. No input is logged.
+        monitor = NSEvent.addGlobalMonitorForEvents(matching:[.leftMouseUp,.leftMouseDown]) { [weak self] event in
+            guard let self, !self.paused, !self.sleeping else {return}
+            let cursor = NSEvent.mouseLocation
+            let overDock = NSScreen.screens.contains { screen in
+                guard screen.frame.contains(cursor) else {return false}
+                let depth = max(self.prefs.edge.inset(screen),18)
+                switch self.prefs.edge {
+                case .bottom:return cursor.y-screen.frame.minY <= depth
+                case .left:return cursor.x-screen.frame.minX <= depth
+                case .right:return screen.frame.maxX-cursor.x <= depth
+                }
+            }
+            if event.type == .leftMouseDown {
+                self.dragStartedInDock = overDock
+                if overDock && self.precise {self.track(for:0.26)}
+                return
+            }
+            if overDock || self.dragStartedInDock { self.dockDrop() }
+            else if !self.precise && Thumbnails.clickedMinimize(at:cursor) {self.refresh()}
+            self.dragStartedInDock = false
+            self.checkTransition()
+        }
+        let t = Timer(timeInterval:0.20,repeats:true) { [weak self] _ in self?.tick() }
         t.tolerance = 0.045
         RunLoop.main.add(t,forMode:.common)
         timer = t
         refresh(true)
         if CommandLine.arguments.contains("--settings") {showSettings()}
+        if CommandLine.arguments.contains("--diagnostics") {
+            print("DockGlow",Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") ?? "", "Precise:",precise,status)
+            fflush(stdout)
+        }
     }
     static func symbol() -> NSImage {
         let image = NSImage(size:NSSize(width:22,height:18),flipped:false) { _ in
@@ -60,27 +103,154 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
         image.isTemplate = true
         return image
     }
+    private func observeDockPreferences() {
+        dockWatcher?.cancel()
+        let path = NSHomeDirectory()+"/Library/Preferences/com.apple.dock.plist"
+        let fd = open(path,O_EVTONLY)
+        guard fd >= 0 else {return}
+        let watcher = DispatchSource.makeFileSystemObjectSource(fileDescriptor:fd,
+            eventMask:[.write,.delete,.rename,.revoke],queue:.main)
+        watcher.setCancelHandler { Darwin.close(fd) }
+        watcher.setEventHandler { [weak self] in
+            guard let self else {return}
+            let replace = self.dockWatcher?.data.intersection([.delete,.rename,.revoke]).isEmpty == false
+            if replace {
+                self.dockWatcher?.cancel()
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.09) { [weak self] in self?.observeDockPreferences() }
+            }
+            self.checkDockChange()
+        }
+        dockWatcher = watcher
+        watcher.resume()
+    }
+
+    private func checkDockChange() {
+        guard !paused && !sleeping else {return}
+        let next = DockPrefs()
+        let mod = next.values["mod-count"] as? Int
+        let changed = mod != watchedMod || next.tiles("persistent-apps").count != prefs.tiles("persistent-apps").count ||
+            next.tiles("persistent-others").count != prefs.tiles("persistent-others").count ||
+            next.tiles("recent-apps").count != prefs.tiles("recent-apps").count
+        if changed {
+            watchedMod = mod
+            prefs = next
+            nextFull = 0
+            refresh()
+        }
+    }
+
+    private func dockDrop() {
+        dragGeneration += 1
+        let generation = dragGeneration
+        if precise {track(for:0.48)}
+        checkDockChange()
+        for delay in [0.045,0.13,0.29,0.56,0.95] {
+            DispatchQueue.main.asyncAfter(deadline:.now()+delay) { [weak self] in
+                guard let self, generation == self.dragGeneration else {return}
+                self.checkDockChange()
+            }
+        }
+    }
+    func applicationWillTerminate(_ notification:Notification) {
+        dockWatcher?.cancel()
+        if let monitor {NSEvent.removeMonitor(monitor)}
+    }
     @objc func changed(_ note:Notification) {
         if [NSWorkspace.screensDidSleepNotification,NSWorkspace.sessionDidResignActiveNotification].contains(note.name) {sleeping = true}
         if [NSWorkspace.screensDidWakeNotification,NSWorkspace.sessionDidBecomeActiveNotification].contains(note.name) {sleeping = false}
         if note.name == NSWorkspace.activeSpaceDidChangeNotification {lights.show([])}
-        lastCheck = -100
-        refresh(true)
+        if note.name == NSWorkspace.didLaunchApplicationNotification {
+            // Let a newly launched app finish registering its Dock tile.
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.20) { [weak self] in self?.refresh(true) }
+        } else {refresh(true)}
         DispatchQueue.main.asyncAfter(deadline:.now()+0.55) { [weak self] in self?.refresh(true) }
     }
+    @objc private func activity() {
+        guard !paused && !sleeping else {return}
+        checkTransition()
+    }
+    private func track(for duration:TimeInterval) {
+        trackingUntil = ProcessInfo.processInfo.systemUptime + duration
+        guard movingTimer == nil else {return}
+        let t = Timer(timeInterval:1.0/40,repeats:true) { [weak self] t in
+            guard let self else {t.invalidate();return}
+            if self.sleeping || self.paused || !self.precise || ProcessInfo.processInfo.systemUptime >= self.trackingUntil {
+                t.invalidate()
+                self.movingTimer = nil
+                if !self.sleeping && !self.paused {self.refresh()}
+                return
+            }
+            self.refresh()
+        }
+        movingTimer = t
+        RunLoop.main.add(t,forMode:.common)
+    }
+
+    private func tick() {
+        guard !paused && !sleeping else {return}
+        let now = ProcessInfo.processInfo.systemUptime
+        if now >= nextFull || now-lastCheck > 8 {refresh();return}
+        if precise {
+            let cursor = NSEvent.mouseLocation
+            let nearDock = (prefs.hiding || prefs.magnify) && cursor != pointer && NSScreen.screens.contains {
+                guard $0.frame.contains(cursor) else {return false}
+                let border = max(100,prefs.edge.inset($0)+50)
+                switch prefs.edge {
+                case .bottom:return cursor.y-$0.frame.minY < border
+                case .left:return cursor.x-$0.frame.minX < border
+                case .right:return $0.frame.maxX-cursor.x < border
+                }
+            }
+            pointer = cursor
+            if nearDock {track(for:0.32)}
+            if movingTimer == nil && tracker.shifted() {
+                track(for:0.32)
+                refresh()
+            }
+        } else if Thumbnails.checkVisibility() || now >= nextEstimate {refresh()}
+    }
+    private var lastProbe:TimeInterval = -1
+    private func checkTransition() {
+        guard !paused && !sleeping else {return}
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now-lastProbe > 0.24 else {return}
+        lastProbe = now
+        // The Genie animation can finish just after 0.54 s. Watch both
+        // edges of the transition, including a late settling frame.
+        for delay in [0.03,0.09,0.31,0.49,0.55,0.61,0.76] {
+            DispatchQueue.main.asyncAfter(deadline:.now()+delay) { [weak self] in
+                guard let self, !self.sleeping, !self.paused, self.movingTimer == nil else {return}
+                if self.precise {
+                    if self.tracker.shifted() { self.track(for:0.36); self.refresh() }
+                } else if Thumbnails.checkVisibility() {self.refresh()}
+            }
+        }
+    }
+
     func hide(_ message:String) {
         lights.show([])
-        status = message
-        item.button?.toolTip = "DockGlow · "+status
+        if status != message {status = message;item.button?.toolTip = "DockGlow · "+message}
     }
     func refresh(_ force:Bool = false) {
         let now = ProcessInfo.processInfo.systemUptime
         if paused || sleeping {hide(paused ? L("Paused") : L("Sleeping"));return}
-        let fast = prefs.hiding || prefs.magnify
-        if !force && now-lastTick < (fast ? 0.15 : 0.75) {return}
-        lastTick = now
-        let check = force || now-lastCheck >= 3
-        if check {prefs = DockPrefs(); lastCheck = now}
+        let full = force || now >= nextFull
+        let check = force || now-lastCheck >= 8
+        if full {
+            prefs = DockPrefs()
+            watchedMod = prefs.values["mod-count"] as? Int
+            let wasTrusted = trusted
+            trusted = settings.bool(forKey:"precise") && AXIsProcessTrusted()
+            if trusted != wasTrusted && CommandLine.arguments.contains("--diagnostics") {
+                print("Precise mode:",trusted)
+                fflush(stdout)
+            }
+            if precise || force {Thumbnails.reset()}
+            if precise && !wasTrusted {Thumbnails.firstSnapshot = true}
+            nextFull = now+4
+        }
+        if check {lastCheck = now}
+        nextEstimate = now+4
         let opts = NSApp.currentSystemPresentationOptions
         if opts.contains(.hideDock) || opts.contains(.fullScreen) || opts.contains(.autoHideDock) && !prefs.hiding {
             hide(L("Dock hidden"));return
@@ -89,7 +259,7 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
             hide(L("Enable running indicators in Dock settings"));return
         }
         let useAX = precise
-        let current = useAX ? exactLayout(prefs) : prefs.estimate()
+        let current = useAX ? tracker.sample(prefs,full:full) : prefs.estimate()
         guard let layout = current else {
             hide(useAX ? L("Waiting for the Dock") : L("Dock unavailable · Try Accessibility positioning"));return
         }
@@ -112,9 +282,9 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
         let points = layout.points(distance:distance,offset:offset).filter { p in
             f.contains(p) && (always || (!loading && (samples?.luminance(at:p,on:f) ?? 0) < threshold))
         }
-        lights.show(points,size:size)
-        status = layout.label+" · "+String(format:L("%d of %d white"),points.count,layout.positions.count)
-        item.button?.toolTip = "DockGlow · "+status
+        lights.show(points,size:size,measured:useAX)
+        let updated = layout.label+" · "+String(format:L("%d of %d white"),points.count,layout.positions.count)
+        if status != updated {status = updated;item.button?.toolTip = "DockGlow · "+status}
     }
     func menuNeedsUpdate(_ menu:NSMenu) {
         menu.removeAllItems()
@@ -155,6 +325,9 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         _ = line(L("Settings…"),#selector(showSettings),key:",")
         _ = line(L("Use Accessibility for Positioning…"),#selector(toggleAX),precise)
+        if !precise {
+            _ = line(L("Estimate Minimized Windows"),#selector(toggleThumbnails),!settings.bool(forKey:"ignoreThumbnails"))
+        }
         _ = line(L("Refresh Wallpaper and Layout"),#selector(reload))
         _ = line(L("Open at Login"),#selector(login),SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
@@ -186,6 +359,10 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func pause() {paused.toggle();item.button?.appearsDisabled = paused;refresh(true)}
     @objc func reload() {source = nil;refresh(true)}
     @objc func quit() {NSApp.terminate(nil)}
+    @objc func toggleThumbnails() {
+        settings.set(!settings.bool(forKey:"ignoreThumbnails"),forKey:"ignoreThumbnails")
+        refresh(true)
+    }
     @objc func toggleAX() {
         if precise {settings.set(false,forKey:"precise");refresh(true);return}
         if !AXIsProcessTrusted() {
@@ -222,6 +399,7 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
+if CommandLine.arguments.contains("--verify-alignment") {verifyAlignment();exit(0)}
 if CommandLine.arguments.contains("--verify-languages") {verifyLanguages();exit(0)}
 if CommandLine.arguments.contains("--verify") {verify()}
 let controller = Controller()

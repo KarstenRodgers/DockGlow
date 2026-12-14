@@ -5,9 +5,9 @@ import AVFoundation
 // Top-left origin, sRGB. Average local linear luminance, not the whole wallpaper.
 struct SampleMap {
     let width: Int, height: Int
-    let pixels: [Double]
+    let pixels: [Float]
     init?(_ image: CGImage) {
-        let ratio = min(1, 1024.0 / Double(max(image.width, image.height)))
+        let ratio = min(1, 768.0 / Double(max(image.width, image.height)))
         width = max(1, Int(Double(image.width)*ratio))
         height = max(1, Int(Double(image.height)*ratio))
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
@@ -22,11 +22,11 @@ struct SampleMap {
             let v = Double(value)/255
             return v <= 0.04045 ? v/12.92 : pow((v+0.055)/1.055, 2.4)
         }
-        var values = [Double]()
+        var values = [Float]()
         values.reserveCapacity(width*height)
         for i in stride(from:0,to:4*width*height,by:4) {
             let r = linear[Int(bytes[i])], g = linear[Int(bytes[i+1])], b = linear[Int(bytes[i+2])]
-            values.append(0.2126*r + 0.7152*g + 0.0722*b)
+            values.append(Float(0.2126*r + 0.7152*g + 0.0722*b))
         }
         withExtendedLifetime(ctx) {}
         pixels = values
@@ -39,7 +39,7 @@ struct SampleMap {
         var total = 0.0, n = 0
         for y in (iy-radius)...(iy+radius) where (0..<height).contains(y) {
             for x in (ix-radius)...(ix+radius) where (0..<width).contains(x) {
-                total += pixels[y*width+x]; n += 1
+                total += Double(pixels[y*width+x]); n += 1
             }
         }
         return n == 0 ? 0.0 : total/Double(n)
@@ -97,7 +97,7 @@ struct Wallpaper: Equatable {
         }
         guard let source = CGImageSourceCreateWithURL(url as CFURL,nil) else { return nil }
         let options: [CFString:Any] = [kCGImageSourceCreateThumbnailFromImageAlways:true,
-                         kCGImageSourceThumbnailMaxPixelSize:1024,kCGImageSourceCreateThumbnailWithTransform:true]
+                         kCGImageSourceThumbnailMaxPixelSize:768,kCGImageSourceCreateThumbnailWithTransform:true]
         let count = CGImageSourceGetCount(source)
         let index = count == 2 && dark && url.pathExtension.lowercased() == "heic" ? 1 : 0
         guard let image = CGImageSourceCreateThumbnailAtIndex(source,index,options as CFDictionary) else {return nil}

@@ -1,7 +1,7 @@
 <p align="center"><img src="Art/DockGlow.png" width="96" alt="DockGlow"></p>
 <h1 align="center">DockGlow</h1>
 <p align="center">Make Dock running indicators visible on dark wallpapers.</p>
-<p align="center"><a href="https://github.com/KarstenRodgers/DockGlow/releases/latest">Download for macOS</a> · <a href="#简体中文">简体中文</a></p>
+<p align="center"><a href="https://github.com/KarstenRodgers/DockGlow/releases/latest">Download for macOS</a> · <a href="https://karstenrodgers.github.io/DockGlow/">Live demo</a> · <a href="#简体中文">简体中文</a></p>
 
 ## Dock indicators hard to see after upgrading to macOS 26 or 27?
 
@@ -34,6 +34,7 @@ The menu bar also provides quick access to these controls.
 | Always White | 始终反白 | Shows white dots for all running apps, regardless of wallpaper. |
 | Size and Position | 大小和位置 | Adjust the diameter, distance from the screen edge, and offset along the Dock. |
 | Use Accessibility for Positioning… | 使用辅助功能定位… | Reads icon positions and running states from the Dock with your permission. |
+| Estimate Minimized Windows | 估算最小化窗口数量 | Accounts for window thumbnails without Accessibility permission. Turn this off if a hidden window is misidentified. |
 | Refresh Wallpaper and Layout | 重新读取壁纸和布局 | Checks the current wallpaper and icon positions again. |
 | Open at Login | 登录时启动 | Starts DockGlow when you sign in. Off by default. |
 | Pause or resume | 暂停显示 / 继续显示 | Hides or restores the white dots without quitting. |
@@ -41,10 +42,10 @@ The menu bar also provides quick access to these controls.
 
 ## Privacy and limitations
 
-DockGlow reads local wallpaper files and Dock preferences. It does not record your screen, modify Dock files, or send data over the network.
+DockGlow reads local wallpaper files, Dock preferences and window geometry. It checks mouse clicks near window controls and the Dock locally to anticipate layout changes. No click history is saved. It does not record your screen, modify Dock files, or send data over the network.
 
 - **Positioning.** By default, DockGlow estimates positions from Dock preferences and the list of running apps. This requires no Accessibility permission. The default alignment was calibrated with a fixed bottom Dock, 73 pt icons, and a 2× Retina display. Minimized windows, recent apps, magnification, and a crowded Dock can shift the dots.
-- **Auto-hide and alignment.** With auto-hide enabled, the default mode pauses the overlay. To follow moving icons or correct misalignment, choose **Use Accessibility for Positioning…** and allow DockGlow in **System Settings → Privacy & Security → Accessibility**. The dots may lag briefly during animations.
+- **Auto-hide and alignment.** With auto-hide enabled, the default mode pauses the overlay. For Handoff, moving icons or persistent misalignment, choose **Use Accessibility for Positioning…** and allow DockGlow in **System Settings → Privacy & Security → Accessibility**. The dots may lag briefly during animations.
 - **Wallpaper sampling.** DockGlow assumes a centered image that fills the screen. For aerial wallpapers it uses a local preview or, if unavailable, the first video frame. Video playback, different Spaces, other scaling modes, and Dock transparency can affect the match. If the wallpaper cannot be read, the menu shows a notice and all dots temporarily turn white.
 - **System updates.** Changes to the way macOS stores Dock and wallpaper preferences may affect detection.
 
@@ -62,6 +63,7 @@ Keep the Dock visible and turn off auto-hide before running the local sampling a
 ```sh
 build/DockGlow.app/Contents/MacOS/DockGlow --verify
 build/DockGlow.app/Contents/MacOS/DockGlow --verify-languages
+build/DockGlow.app/Contents/MacOS/DockGlow --verify-alignment
 ```
 
 Run `./package.command` to create a universal DMG and a SHA-256 checksum file in `build/`.
@@ -70,7 +72,7 @@ Run `./package.command` to create a universal DMG and a SHA-256 checksum file in
 
 ## 简体中文
 
-[返回英文安装说明](#install) · [下载 macOS 版](https://github.com/KarstenRodgers/DockGlow/releases/latest)
+[在线演示](https://karstenrodgers.github.io/DockGlow/zh.html) · [返回英文安装说明](#install) · [下载 macOS 版](https://github.com/KarstenRodgers/DockGlow/releases/latest)
 
 ### 升级到 macOS 26 或 27 后，深色壁纸下的 Dock 状态指示灯看不见了？
 
@@ -101,6 +103,7 @@ DockGlow 会逐个检查运行中 App 的 Dock 指示灯附近的壁纸亮度。
 | 始终反白 | 无论壁纸亮度如何，所有运行中的 App 都显示白点。 |
 | 大小和位置 | 调整直径、距屏幕边缘的距离及沿 Dock 的偏移。 |
 | 使用辅助功能定位… | 经你授权后，从 Dock 读取图标位置和运行状态。 |
+| 估算最小化窗口数量 | 无需辅助功能权限即可估算缩略图占用的空间。如果隐藏的窗口被误判，可关闭此项。 |
 | 重新读取壁纸和布局 | 重新检查当前壁纸和图标位置。 |
 | 登录时启动 | 登录后自动启动 DockGlow，默认关闭。 |
 | 暂停显示 / 继续显示 | 暂时隐藏或恢复白点，应用继续运行。 |
@@ -108,10 +111,10 @@ DockGlow 会逐个检查运行中 App 的 Dock 指示灯附近的壁纸亮度。
 
 ### 隐私与限制
 
-DockGlow 读取本地壁纸文件和 Dock 偏好设置。它不录屏，不修改 Dock 文件，也不通过网络发送数据。
+DockGlow 在本机读取壁纸文件、Dock 偏好设置和窗口几何信息，并在本地判断鼠标是否点击了窗口控制区域或 Dock，以便及时跟随布局变化。程序不保存点击记录。它不录屏，不修改 Dock 文件，也不通过网络发送数据。
 
 - **定位**　默认根据 Dock 偏好和运行中的 App 估算位置，无需辅助功能权限。默认位置按屏幕底部固定显示、图标为 73 pt 的 2× Retina 布局校准。窗口最小化、近期应用排序变化、图标放大和过长的 Dock 都可能造成偏移。
-- **自动隐藏与位置偏移**　Dock 开启自动隐藏时，默认模式会暂停绘制。要跟随图标移动或纠正偏移，请选择「使用辅助功能定位…」，在「系统设置 → 隐私与安全性 → 辅助功能」中允许 DockGlow。动画过程中可能短暂滞后。
+- **自动隐藏与位置偏移**　Dock 开启自动隐藏时，默认模式会暂停绘制。如果使用接力、图标移动或持续错位，请选择「使用辅助功能定位…」，在「系统设置 → 隐私与安全性 → 辅助功能」中允许 DockGlow。动画过程中可能短暂滞后。
 - **壁纸取样**　普通壁纸按居中填充取样。航拍壁纸优先使用本地预览图，缺失时尝试读取视频首帧。视频播放、不同桌面空间、其他缩放方式和 Dock 透明混色可能影响匹配。无法读取壁纸时，菜单会显示提示，所有指示灯暂时反白。
 - **系统更新**　macOS 存储 Dock 和壁纸偏好设置的方式可能随版本变化，影响识别效果。
 
@@ -129,6 +132,7 @@ open build/DockGlow.app
 ```sh
 build/DockGlow.app/Contents/MacOS/DockGlow --verify
 build/DockGlow.app/Contents/MacOS/DockGlow --verify-languages
+build/DockGlow.app/Contents/MacOS/DockGlow --verify-alignment
 ```
 
 运行 `./package.command` 可在 `build/` 目录生成通用版 DMG 和 SHA-256 校验文件。

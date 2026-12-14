@@ -37,13 +37,34 @@ struct DockPrefs {
     func estimate() -> Layout? {
         guard !hiding, let screen = NSScreen.screens.first(where:{edge.inset($0)>25}) else {return nil}
         if magnify && !screen.visibleFrame.contains(NSEvent.mouseLocation) {return nil}
-        var ids:[String] = []
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && !app.isTerminated {
-            if let id = app.bundleIdentifier, !ids.contains(id) { ids.append(id) }
+        let now = ProcessInfo.processInfo.systemUptime
+        let enabled = values["minimize-to-application"] as? Bool != true &&
+            !UserDefaults.standard.bool(forKey:"ignoreThumbnails")
+        let rebuild = now >= Thumbnails.refreshAt
+        if rebuild {
+            Thumbnails.refreshAt = now+7
+            var ids:[String] = []
+            var owners = Set<Int>()
+            for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && !app.isTerminated {
+                if !app.isHidden {owners.insert(Int(app.processIdentifier))}
+                if let id = app.bundleIdentifier, !ids.contains(id) {ids.append(id)}
+            }
+            Thumbnails.owners = owners
+            Thumbnails.running = ids
         }
-        return estimate(screen,ids)
+        var count = 0
+        if enabled {
+            if rebuild {count = Thumbnails.count(for:Thumbnails.owners,primary:NSScreen.screens.first?.frame ?? screen.frame)}
+            else {count = Thumbnails.effectiveCount()}
+        } else {
+            Thumbnails.normal.removeAll()
+            Thumbnails.anticipated.removeAll()
+            Thumbnails.minimized.removeAll()
+        }
+        Thumbnails.lastCount = count
+        return estimate(screen,Thumbnails.running,thumbnails:count)
     }
-    func estimate(_ screen:NSScreen, _ ids:[String]) -> Layout? {
+    func estimate(_ screen:NSScreen, _ ids:[String], thumbnails:Int = 0) -> Layout? {
         let f = screen.frame
         let apps = tiles("persistent-apps"), others = tiles("persistent-others")
         func identifier(_ tile:Dict) -> String {
@@ -59,7 +80,7 @@ struct DockPrefs {
         recent.removeAll {pinned.contains($0) && !$0.isEmpty}
         let extra = ids.filter {!pinned.contains($0) && !recent.contains($0)}
         let first = pinned + extra
-        let count = first.count + recent.count + others.count + 1
+        let count = first.count + recent.count + others.count + 1 + max(0,thumbnails)
         let size = (values["tilesize"] as? NSNumber)?.doubleValue ?? max(16,edge.inset(screen)-26)
         let pitch = size + 4
         let gap = (size*0.48).rounded()
@@ -87,29 +108,17 @@ private func rect(_ x:AnyObject, _ y:AnyObject) -> CGRect? {
     guard AXValueGetValue(x as! AXValue,.cgPoint,&p),AXValueGetValue(y as! AXValue,.cgSize,&size) else {return nil}
     return CGRect(origin:p,size:size)
 }
-func exactLayout(_ prefs:DockPrefs) -> Layout? {
-    guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier:"com.apple.dock").first?.processIdentifier,
-          let main = NSScreen.screens.first else {return nil}
-    let dock = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(dock,0.15)
-    guard let list = (read(dock,"AXChildren") as? [AXUIElement])?.first,
-          let icons = read(list,"AXChildren") as? [AXUIElement] else {return nil}
-    var frames:[CGRect] = []
-    let keys = ["AXSubrole","AXIsApplicationRunning","AXPosition","AXSize"] as CFArray
-    for icon in icons {
-        var raw:CFArray?
-        guard AXUIElementCopyMultipleAttributeValues(icon,keys,[],&raw) == .success,
-              let a = raw as? [AnyObject], a.count == 4,
-              a[0] as? String == "AXApplicationDockItem", a[1] as? Bool == true,
-              var r = rect(a[2],a[3]), r.width > 1 && r.height > 1 else {continue}
-        r.origin.y = main.frame.maxY-r.maxY
-        frames.append(r)
-    }
-    let edge = prefs.edge
-    guard let anchor = frames.first, let s = NSScreen.screens.first(where:{$0.frame.contains(CGPoint(x:anchor.midX,y:anchor.midY))}) else {return nil}
-    let f = s.frame
-    let points = frames.compactMap { r -> CGFloat? in
-        guard f.contains(CGPoint(x:r.midX,y:r.midY)) else {return nil}
+// Measure running icons independently. A Handoff tile, suggested app, or
+// minimized window can move every icon without changing the app list.
+struct DockIcon {
+    let frame:CGRect
+    let subrole:String
+    let running:Bool
+    let isHandoff:Bool
+    func center(on f:CGRect, edge:Edge) -> CGFloat? {
+        let r = frame
+        guard subrole == "AXApplicationDockItem", running, !isHandoff,
+              r.width > 1, r.height > 1, f.contains(CGPoint(x:r.midX,y:r.midY)) else {return nil}
         switch edge {
         case .bottom: guard abs(r.minY-f.minY)<36 else {return nil}
         case .left: guard abs(r.minX-f.minX)<36 else {return nil}
@@ -117,5 +126,71 @@ func exactLayout(_ prefs:DockPrefs) -> Layout? {
         }
         return floor(edge == .bottom ? r.midX-f.minX : f.maxY-r.midY)
     }
-    return points.isEmpty ? nil : Layout(screen:s,edge:edge,positions:points,label:L("Accessibility positioning"))
+}
+
+final class DockTracker {
+    private var anchor:AXUIElement?
+    private var previous = CGPoint.zero
+    private var moving:[AXUIElement] = []
+
+    func reset() {
+        anchor = nil
+        moving.removeAll()
+    }
+
+    // Probe one cached element instead of repeatedly enumerating the Dock.
+    func shifted() -> Bool {
+        guard let anchor else {return false}
+        guard let v = read(anchor,"AXPosition"),CFGetTypeID(v) == AXValueGetTypeID() else {
+            reset()
+            return true
+        }
+        var point = CGPoint.zero
+        guard AXValueGetValue(v as! AXValue,.cgPoint,&point) else {return true}
+        return point != previous
+    }
+
+    // During a transition, use only the running icons and their live frames.
+    func sample(_ prefs:DockPrefs,full:Bool) -> Layout? {
+        guard let main = NSScreen.screens.first else {return nil}
+        let items:[AXUIElement]
+        let rebuild = full || moving.isEmpty
+        if rebuild {
+            reset()
+            guard let list = dockItems() else {return nil}
+            items = list
+        } else {items = moving}
+        var icons:[DockIcon] = []
+        let keys = (rebuild ? ["AXPosition","AXSize","AXSubrole","AXIsApplicationRunning","AXIdentifier"] : ["AXPosition","AXSize"]) as CFArray
+        for item in items {
+            var raw:CFArray?
+            guard AXUIElementCopyMultipleAttributeValues(item,keys,[],&raw) == .success,
+                  let a = raw as? [AnyObject], a.count >= 2,
+                  var r = rect(a[0],a[1]),r.width > 1,r.height > 1 else {continue}
+            if rebuild {
+                guard a.count == 5, a[2] as? String == "AXApplicationDockItem",
+                      a[3] as? Bool == true,
+                      !(a[4] as? String ?? "").lowercased().contains("handoff") else {continue}
+                moving.append(item)
+            }
+            if item === moving.first {anchor = item; previous = r.origin}
+            r.origin.y = main.frame.maxY-r.maxY
+            icons.append(DockIcon(frame:r,subrole:"AXApplicationDockItem",running:true,isHandoff:false))
+        }
+        let edge = prefs.edge
+        return NSScreen.screens.compactMap { screen -> Layout? in
+            let points = Set(icons.compactMap { $0.center(on:screen.frame,edge:edge) }).sorted()
+            return points.isEmpty ? nil : Layout(screen:screen,edge:edge,positions:points,label:L("Accessibility positioning"))
+        }.max { $0.positions.count < $1.positions.count }
+    }
+}
+
+private func dockItems() -> [AXUIElement]? {
+    guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier:"com.apple.dock").first?.processIdentifier else {return nil}
+    let dock = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(dock,0.15)
+    guard let children = read(dock,"AXChildren") as? [AXUIElement],
+          let list = children.first(where:{read($0,"AXRole") as? String == "AXList"}) ?? children.first,
+          let items = read(list,"AXChildren") as? [AXUIElement] else {return nil}
+    return items
 }

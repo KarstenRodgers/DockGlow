@@ -45,4 +45,5 @@
 "Done" = "完成";
 "%d of %d white" = "%d / %d 個白點";
 "Move DockGlow to Applications and try again." = "請將 DockGlow 移到「應用程式」後再試一次。";
-"DockGlow can read icon positions and running states when the Dock moves, hides, or magnifies. Allow DockGlow in System Settings → Privacy & Security → Accessibility.\n\nYou can also keep using estimated positions without granting access." = "視窗最小化、Dock 自動隱藏或圖像放大時，可以從 Dock 讀取圖像位置和執行狀態。請在「系統設定 → 隱私權與安全性 → 輔助使用」中允許 DockGlow。\n\n你也可以繼續使用免授權的估算位置。";
+"DockGlow can read icon positions and running states when the Dock moves, hides, or magnifies. Allow DockGlow in System Settings → Privacy & Security → Accessibility.\n\nYou can also keep using estimated positions without granting access." = "「接力」出現、視窗縮到最小或圖像移動時，跟隨 Dock 圖像的實際位置與執行狀態。請在「系統設定 → 隱私權與安全性 → 輔助使用」中允許 DockGlow。\n\n你也可以繼續使用免授權的估算位置。";
+"Estimate Minimized Windows" = "估算最小化視窗數量";

@@ -45,4 +45,5 @@
 "Done" = "Done";
 "%d of %d white" = "%d of %d white";
 "Move DockGlow to Applications and try again." = "Move DockGlow to Applications and try again.";
-"DockGlow can read icon positions and running states when the Dock moves, hides, or magnifies. Allow DockGlow in System Settings → Privacy & Security → Accessibility.\n\nYou can also keep using estimated positions without granting access." = "DockGlow can read icon positions and running states when the Dock moves, hides, or magnifies. Allow DockGlow in System Settings → Privacy & Security → Accessibility.\n\nYou can also keep using estimated positions without granting access.";
+"DockGlow can read icon positions and running states when the Dock moves, hides, or magnifies. Allow DockGlow in System Settings → Privacy & Security → Accessibility.\n\nYou can also keep using estimated positions without granting access." = "Keep the dots aligned when Handoff appears, windows minimize, or Dock icons move. DockGlow reads positions and running status from the Dock. Allow access in System Settings → Privacy & Security → Accessibility.\n\nYou can also keep using estimated positions without granting access.";
+"Estimate Minimized Windows" = "Estimate Minimized Windows";

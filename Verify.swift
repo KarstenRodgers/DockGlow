@@ -52,3 +52,52 @@ func verifyLanguages() {
     }
     print("OK")
 }
+
+func verifyAlignment() {
+    let f = CGRect(x:0,y:0,width:2560,height:1440)
+    func center(_ x:CGFloat, _ y:CGFloat, _ edge:Edge = .bottom, _ handoff:Bool = false, _ role:String = "AXApplicationDockItem") -> CGFloat? {
+        DockIcon(frame:CGRect(x:x-36.5,y:y-36.5,width:73,height:73),subrole:role,running:true,isHandoff:handoff).center(on:f,edge:edge)
+    }
+    for thumbnailCount in 0...2 {
+        for leadingHandoff in [false,true] {
+            let delta = (leadingHandoff ? 56.0 : 0) - CGFloat(thumbnailCount)*38.5
+            let measured = [513.5,1052.5,1745.5].compactMap {center($0+delta,50)}
+            let expected = [513.5,1052.5,1745.5].map {floor($0+delta)}
+            precondition(measured == expected)
+            if thumbnailCount == 1 && !leadingHandoff {precondition(measured == [475,1014,1707])}
+            if leadingHandoff {precondition(center(410,50,.bottom,true) == nil)}
+        }
+    }
+    precondition(center(1988,50,.bottom,false,"AXMinimizedWindowDockItem") == nil)
+    precondition(center(51,920,.left) == 520)
+    precondition(center(2508,830,.right) == 610)
+    if let screen = NSScreen.screens.first,screen.frame.width >= 1800 {
+        let apps = (1...16).map { ["tile-data":["bundle-identifier":"test.\($0)"]] }
+        let prefs = DockPrefs(values:["persistent-apps":apps,"persistent-others":[["type":"folder"]],
+            "recent-apps":[["tile-data":["bundle-identifier":"test.recent"]]],"tilesize":73])
+        let base = floor(screen.frame.width/2 - 766.5)
+        for count in [0,1,2,1,0] {
+            let layout = prefs.estimate(screen,["com.apple.finder","test.7","test.16"],thumbnails:count)
+            let shift = [0.0,38.0,77.0][count]
+            precondition(layout?.positions == [base-shift,base+539-shift,base+1232-shift])
+        }
+        var removed = prefs
+        removed.values["persistent-apps"] = Array(apps.dropLast())
+        let before = prefs.estimate(screen,["com.apple.finder","test.7"],thumbnails:1)!
+        let after = removed.estimate(screen,["com.apple.finder","test.7"],thumbnails:1)!
+        precondition(after.positions[0]-before.positions[0] == 38)
+        precondition(after.positions[1]-before.positions[1] == 38)
+        precondition(!Thumbnails.candidate(CGRect(x:0,y:screen.frame.height-500,width:500,height:500),primary:screen.frame))
+    }
+    let known = Set([10])
+    precondition(!Thumbnails.eligible(11,visible:false,first:false,known:known))
+    precondition(Thumbnails.eligible(11,visible:true,first:false,known:known))
+    precondition(Thumbnails.eligible(10,visible:false,first:false,known:known))
+    precondition(Thumbnails.eligible(11,visible:false,first:true,known:known))
+    let glide = Glide(from:[CGPoint(x:513,y:11)],to:[CGPoint(x:475,y:11)],start:0,duration:0.18)
+    let steps = (0...12).map {glide.sample(Double($0)/60)[0]}
+    precondition(steps.first?.x == 513 && steps.last?.x == 475)
+    precondition(steps.allSatisfy {$0.y == 11})
+    precondition(zip(steps,steps.dropFirst()).allSatisfy {$0.x >= $1.x})
+    print("Alignment and interpolation checks passed")
+}

@@ -4,7 +4,7 @@
 <title>DockGlow | 解决 macOS 26、27 深色壁纸下 Dock 指示灯看不清的问题</title><meta name="description" content="macOS 26 或 27 升级后，深色壁纸下 Dock 运行指示灯看不清？DockGlow 根据每个图标下方的壁纸亮度自动反白，免费使用，无需录屏。">
 <link rel="canonical" href="https://karstenrodgers.github.io/DockGlow/zh.html"><link rel="alternate" hreflang="en" href="https://karstenrodgers.github.io/DockGlow/"><link rel="alternate" hreflang="zh-Hans" href="https://karstenrodgers.github.io/DockGlow/zh.html">
 <meta property="og:type" content="website"><meta property="og:title" content="DockGlow | 解决 macOS 26、27 深色壁纸下 Dock 指示灯看不清的问题"><meta property="og:image" content="https://karstenrodgers.github.io/DockGlow/assets/icon.png"><meta property="og:description" content="macOS 26 或 27 升级后，深色壁纸下 Dock 运行指示灯看不清？DockGlow 根据每个图标下方的壁纸亮度自动反白，免费使用，无需录屏。"><meta property="og:url" content="https://karstenrodgers.github.io/DockGlow/zh.html">
-<link rel="icon" href="assets/icon.png"><link rel="preload" as="image" href="assets/coast.png"><link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
+<link rel="icon" href="assets/icon.png"><link rel="preload" as="image" href="assets/coast.png"><link rel="stylesheet" href="style.css?v=114"><script src="app.js?v=114" defer></script>
 </head><body>
 <main><section class="hero" id="home">
 <img class="wall" alt="" src="assets/coast.png" fetchpriority="high">
@@ -15,12 +15,25 @@
 <div class="intro">
 <h1>运行状态，一目了然。</h1>
 <p>DockGlow 根据壁纸亮度，让运行中的 App 下方的小黑点在暗处自动变白。</p>
-<a class="cta" href="https://github.com/KarstenRodgers/DockGlow/releases/download/v1.1.3/DockGlow-1.1.3-universal.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12M7 10l5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>下载 Mac 版</a>
-<div class="meta">免费 &nbsp;·&nbsp; macOS 14+ &nbsp;·&nbsp; <a href="https://github.com/KarstenRodgers/DockGlow/releases/tag/v1.1.3">v1.1.3</a></div>
+<a class="cta" href="https://github.com/KarstenRodgers/DockGlow/releases/download/v1.1.4/DockGlow-1.1.4-universal.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12M7 10l5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>下载 Mac 版</a>
+<div class="meta">免费 &nbsp;·&nbsp; macOS 14+ &nbsp;·&nbsp; <a href="https://github.com/KarstenRodgers/DockGlow/releases/tag/v1.1.4">v1.1.4</a></div>
 </div>
 <div class="demo">
-<div class="dock" aria-hidden="true"><span class="tile run "><img alt="" src="assets/mac/finder.png"></span><span class="tile extra wide "><img alt="" src="assets/mac/apps.png"></span><span class="tile extra wide "><img alt="" src="assets/mac/launch.png"></span><span class="tile run "><img alt="" src="assets/mac/chrome.png"></span><span class="tile run "><img alt="" src="assets/mac/safari.png"></span><span class="tile extra wide "><img alt="" src="assets/mac/gemini.png"></span><span class="tile extra "><img alt="" src="assets/mac/xcode.png"></span><span class="tile run "><img alt="" src="assets/mac/chatgpt.png"></span><span class="tile extra wide "><img alt="" src="assets/mac/grok.png"></span><span class="tile run extra wide "><img alt="" src="assets/mac/opencode.png"></span><span class="tile extra "><img alt="" src="assets/mac/whatsapp.png"></span><span class="tile extra "><img alt="" src="assets/mac/mail.png"></span><span class="tile "><img alt="" src="assets/mac/photos.png"></span><span class="tile extra "><img alt="" src="assets/mac/store.png"></span><span class="tile "><img alt="" src="assets/mac/music.png"></span><span class="tile extra "><img alt="" src="assets/mac/settings.png"></span><span class="tile run extra wide "><img alt="" src="assets/mac/clash.png"></span><span class="rule extra wide"></span><span class="tile run extra wide "><img alt="" src="assets/mac/tailscale.png"></span><span class="rule"></span><span class="tile extra "><img alt="" src="assets/mac/downloads.png"></span><span class="tile "><img alt="" src="assets/mac/trash.png"></span></div>
+<div class="dock" role="group" aria-label="Dock 互动演示" aria-describedby="drag-hint">
+<button type="button" class="tile app run" aria-label="移除访达" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/finder.png"></button>
+<button type="button" class="tile app extra" aria-label="移除应用" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/apps.png"></button>
+<button type="button" class="tile app run" aria-label="移除Safari" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/safari.png"></button>
+<button type="button" class="tile app run" aria-label="移除邮件" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/mail.png"></button>
+<button type="button" class="tile app" aria-label="移除照片" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/photos.png"></button>
+<button type="button" class="tile app extra" aria-label="移除App Store" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/store.png"></button>
+<button type="button" class="tile app run" aria-label="移除音乐" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/music.png"></button>
+<button type="button" class="tile app" aria-label="移除系统设置" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/settings.png"></button>
+<span class="rule" aria-hidden="true"></span>
+<button type="button" class="tile file extra" aria-label="移除下载" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/downloads.png"></button>
+<button type="button" class="tile file" aria-label="移除废纸篓" aria-keyshortcuts="Delete Backspace"><img draggable="false" alt="" src="assets/mac/trash.png"></button>
+</div>
 <button type="button" role="switch" aria-label="预览 DockGlow" aria-checked="true" data-on="开" data-off="关">DockGlow<span class="switch"></span><span id="state">开</span></button>
+<div class="dock-help"><span id="drag-hint">把图标拖出 Dock，松手即可移除。</span><button type="button" id="restore" hidden>恢复所有图标</button></div>
 </div></section>
 <section id="features"><div class="shell features"><div>
 <h2>小小的点，清晰可见。</h2>
@@ -32,5 +45,5 @@
 <p>在菜单栏设置里调整白点大小、位置和反白范围，也可以始终显示白点。</p></div>
 <div class="window"><img src="assets/settings-zh.png" width="1000" height="1100" style="height:auto" loading="lazy" alt="DockGlow 设置窗口"></div></div></section>
 <section id="faq"><h2>常见问题</h2><div class="faqs"><details><summary>为什么深色壁纸下的 Dock 指示灯看不见？</summary><p>macOS 26 或 macOS 27 的浅色模式下，即使壁纸很暗，Dock 也可能继续显示黑点。换浅色壁纸后如果又能看见，就是背景和黑点的对比度太低。</p></details><details><summary>如何安装 DockGlow？</summary><p>退出旧版，打开 DMG，将 DockGlow 拖到「应用程序」并从那里启动。请保持系统 Dock 的运行指示灯开启。安装包使用本地临时签名，未经 Apple 公证，系统可能阻止首次启动。你也可以<a href="https://github.com/KarstenRodgers/DockGlow#从源码构建">自行编译</a>。</p></details><details><summary>接力或最小化窗口导致错位怎么办？</summary><p>默认会估算最小化窗口数。使用「接力」或图标会移动时，请在菜单栏选择「使用辅助功能定位」，并在「隐私与安全性 → 辅助功能」中允许 DockGlow。动画过程中可能有短暂延迟。</p></details><details><summary>DockGlow 会录屏吗？</summary><p>不会。应用在本机读取壁纸文件和窗口位置，不上传壁纸，也不录屏。航拍壁纸使用本地预览图或视频首帧，因此取色可能与实时画面不同。</p></details><details><summary>支持哪些 Mac？</summary><p>免费通用安装包包含 Apple 芯片和 Intel 两个版本，要求 macOS 14 或更新版本。已在 Apple 芯片和 macOS 27.2.1 上实测，尚未在 Intel 或 macOS 26 上单独验证。</p></details></div></section>
-</main><footer class="shell foot"><span>DockGlow · KarstenRodgers</span><div class="links"><a href="https://github.com/KarstenRodgers/DockGlow/releases/tag/v1.1.3">发布说明</a><a href="https://github.com/KarstenRodgers/DockGlow/issues">反馈问题</a><a href="https://github.com/KarstenRodgers/DockGlow">GitHub</a></div></footer>
+</main><footer class="shell foot"><span>DockGlow · KarstenRodgers</span><div class="links"><a href="https://github.com/KarstenRodgers/DockGlow/releases/tag/v1.1.4">发布说明</a><a href="https://github.com/KarstenRodgers/DockGlow/issues">反馈问题</a><a href="https://github.com/KarstenRodgers/DockGlow">GitHub</a></div></footer>
 </body></html>

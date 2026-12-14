@@ -5,12 +5,12 @@
 <key>CFBundleName</key><string>DockGlow</string>
 <key>CFBundleExecutable</key><string>DockGlow</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
-<key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSAccessibilityUsageDescription</key><string>读取 Dock 图标位置与运行状态，让指示灯跟随图标移动。</string>
+<key>NSAccessibilityUsageDescription</key><string>DockGlow reads Dock icon positions and running states to keep the indicators aligned.</string>
 </dict></plist>

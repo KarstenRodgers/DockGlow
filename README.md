@@ -1,9 +1,15 @@
 <p align="center"><img src="Art/DockGlow.png" width="96" alt="DockGlow"></p>
 <h1 align="center">DockGlow</h1>
-<p align="center">See which apps are running, even against a dark wallpaper.</p>
+<p align="center">Make Dock running indicators visible on dark wallpapers.</p>
 <p align="center"><a href="https://github.com/KarstenRodgers/DockGlow/releases/latest">Download for macOS</a> · <a href="#简体中文">简体中文</a></p>
 
+## Dock indicators hard to see after upgrading to macOS 26 or 27?
+
+After upgrading to **macOS 26 or macOS 27**, you may find that the small dots beneath running apps are nearly invisible on a dark wallpaper. The apps are still running and the indicators are enabled, but macOS can leave the dots black instead of automatically switching them to white against the darker background.
+
 DockGlow checks the wallpaper behind each running app’s Dock indicator. It adds a white dot over dark areas and leaves the original indicator visible over light areas. The dots let clicks pass through to the Dock. Quit DockGlow to remove them.
+
+[Why the dots look missing and how to check your Dock settings](docs/macos-26-27-dock-indicators.md)
 
 ## Install
 
@@ -11,30 +17,34 @@ DockGlow checks the wallpaper behind each running app’s Dock indicator. It add
 2. Open the DMG, drag **DockGlow** to **Applications**, then launch it from there.
 3. Keep **Show indicators for open applications** enabled in macOS Dock settings. Look for three small squares with two dots underneath in the menu bar. Automatic mode is on by default.
 
-**Signing and compatibility.** The app is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. You can also [build from source](#build-from-source). The Apple silicon build has been tested on hardware. The Intel build was cross-compiled and has not been tested on an Intel Mac.
+**Signing and compatibility.** The app is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. You can also [build from source](#build-from-source). Tested on Apple silicon with macOS 27.2.1. The macOS 26 scenario has not been independently tested. The Intel build was cross-compiled and has not been tested on an Intel Mac.
 
 ## Settings
 
-The v1.0.0 menu is in Simplified Chinese. Use the middle column to find each control.
+Click the DockGlow menu bar icon and choose **Settings… → Language**. Choose **English**, **简体中文**, **繁體中文**, or **System Default**. Changes apply immediately and persist across launches. If the current menu is in Chinese, look for **设置…** or **設定…**.
 
-| Setting | Menu label | What it does |
+<img src="docs/settings-en.png" width="440" alt="DockGlow settings with the language menu, brightness threshold, and indicator size and position controls">
+
+The menu bar also provides quick access to these controls.
+
+| English | Simplified Chinese | What it does |
 | --- | --- | --- |
 | Automatic | 随壁纸自动反白 | Shows a white dot when the local relative luminance falls below the threshold. The default is 0.18. |
-| Brightness threshold | 反白范围 | Choose dark areas only (仅深色), standard (标准), or include midtones (含中等亮度). |
-| Always white | 始终反白 | Shows white dots for all running apps, regardless of wallpaper. |
-| Size and position | 大小和位置 | Adjust the diameter, distance from the screen edge, and offset along the Dock. |
-| Use Accessibility for positioning | 使用辅助功能定位… | Reads icon positions and running states from the Dock with your permission. |
-| Refresh wallpaper and layout | 重新读取壁纸和布局 | Checks the current wallpaper and icon positions again. |
-| Open at login | 登录时启动 | Starts DockGlow when you sign in. Off by default. |
+| Brightness Threshold | 反白范围 | Choose dark areas only (仅深色), standard (标准), or include midtones (含中等亮度). |
+| Always White | 始终反白 | Shows white dots for all running apps, regardless of wallpaper. |
+| Size and Position | 大小和位置 | Adjust the diameter, distance from the screen edge, and offset along the Dock. |
+| Use Accessibility for Positioning… | 使用辅助功能定位… | Reads icon positions and running states from the Dock with your permission. |
+| Refresh Wallpaper and Layout | 重新读取壁纸和布局 | Checks the current wallpaper and icon positions again. |
+| Open at Login | 登录时启动 | Starts DockGlow when you sign in. Off by default. |
 | Pause or resume | 暂停显示 / 继续显示 | Hides or restores the white dots without quitting. |
-| Quit | 退出 DockGlow | Closes the utility and removes all overlays. |
+| Quit DockGlow | 退出 DockGlow | Closes the utility and removes all overlays. |
 
 ## Privacy and limitations
 
 DockGlow reads local wallpaper files and Dock preferences. It does not record your screen, modify Dock files, or send data over the network.
 
 - **Positioning.** By default, DockGlow estimates positions from Dock preferences and the list of running apps. This requires no Accessibility permission. The default alignment was calibrated with a fixed bottom Dock, 73 pt icons, and a 2× Retina display. Minimized windows, recent apps, magnification, and a crowded Dock can shift the dots.
-- **Auto-hide and alignment.** With auto-hide enabled, the default mode pauses the overlay. To follow moving icons or correct misalignment, choose **使用辅助功能定位…** and allow DockGlow in **System Settings → Privacy & Security → Accessibility**. The dots may lag briefly during animations.
+- **Auto-hide and alignment.** With auto-hide enabled, the default mode pauses the overlay. To follow moving icons or correct misalignment, choose **Use Accessibility for Positioning…** and allow DockGlow in **System Settings → Privacy & Security → Accessibility**. The dots may lag briefly during animations.
 - **Wallpaper sampling.** DockGlow assumes a centered image that fills the screen. For aerial wallpapers it uses a local preview or, if unavailable, the first video frame. Video playback, different Spaces, other scaling modes, and Dock transparency can affect the match. If the wallpaper cannot be read, the menu shows a notice and all dots temporarily turn white.
 - **System updates.** Changes to the way macOS stores Dock and wallpaper preferences may affect detection.
 
@@ -51,6 +61,7 @@ Keep the Dock visible and turn off auto-hide before running the local sampling a
 
 ```sh
 build/DockGlow.app/Contents/MacOS/DockGlow --verify
+build/DockGlow.app/Contents/MacOS/DockGlow --verify-languages
 ```
 
 Run `./package.command` to create a universal DMG and a SHA-256 checksum file in `build/`.
@@ -61,7 +72,13 @@ Run `./package.command` to create a universal DMG and a SHA-256 checksum file in
 
 [返回英文安装说明](#install) · [下载 macOS 版](https://github.com/KarstenRodgers/DockGlow/releases/latest)
 
+### 升级到 macOS 26 或 27 后，深色壁纸下的 Dock 状态指示灯看不见了？
+
+升级到 **macOS 26 或 macOS 27** 后，换上深色壁纸，Dock 栏里正在运行的 App 图标下方的小黑点可能几乎看不见。即使系统已开启「显示已打开应用程序的指示灯」，macOS 也可能没有根据壁纸亮度自动反白。黑点仍然存在，只是和深色背景混在了一起，很难一眼判断哪些 App 正在运行。
+
 DockGlow 会逐个检查运行中 App 的 Dock 指示灯附近的壁纸亮度。暗处显示白点，亮处保留系统原有指示灯。白点不会挡住鼠标点击，退出 DockGlow 即可恢复原样。
+
+[开发记录及排查方法：Dock 底部的小黑点为什么看不清？](docs/macos-26-27-dock-indicators.md#简体中文)
 
 ### 安装
 
@@ -69,9 +86,13 @@ DockGlow 会逐个检查运行中 App 的 Dock 指示灯附近的壁纸亮度。
 2. 打开 DMG，将 **DockGlow** 拖入「应用程序」文件夹，再从那里启动。
 3. 请保持 macOS 的 Dock 运行指示灯开启。在菜单栏找到三个小方块、下方有两个点的图标。默认已开启「随壁纸自动反白」。
 
-**签名与兼容性**　应用采用本地临时签名，未经 Apple 公证，首次打开时系统可能阻止启动。你也可以[从源码构建](#从源码构建)。Apple 芯片版本已通过实机测试。Intel 版本已交叉编译，尚未在 Intel Mac 上测试。
+**签名与兼容性**　应用采用本地临时签名，未经 Apple 公证，首次打开时系统可能阻止启动。你也可以[从源码构建](#从源码构建)。已在搭载 Apple 芯片的 Mac 上用 macOS 27.2.1 实测。macOS 26 尚未独立实测。Intel 版本已交叉编译，尚未在 Intel Mac 上测试。
 
 ### 菜单设置
+
+点击菜单栏的 DockGlow 图标，选择 **设置… → 语言**。支持 English、简体中文、繁體中文和跟随系统。切换立即生效，重启后保留选择。英文界面选择 **Settings… → Language**，繁体中文界面选择 **設定… → 語言**。
+
+<img src="docs/settings-zh.png" width="440" alt="DockGlow 中文设置窗口，可选择语言、调整反白范围和白点大小位置">
 
 | 菜单 | 作用 |
 | --- | --- |
@@ -107,6 +128,7 @@ open build/DockGlow.app
 
 ```sh
 build/DockGlow.app/Contents/MacOS/DockGlow --verify
+build/DockGlow.app/Contents/MacOS/DockGlow --verify-languages
 ```
 
 运行 `./package.command` 可在 `build/` 目录生成通用版 DMG 和 SHA-256 校验文件。

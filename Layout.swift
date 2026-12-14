@@ -72,7 +72,7 @@ struct DockPrefs {
         for (i,id) in (first + recent).enumerated() where ids.contains(id) {
             points.append(start + CGFloat(i)*pitch + (i >= first.count ? gap : 0))
         }
-        return Layout(screen:screen,edge:edge,positions:points,label:"布局估算")
+        return Layout(screen:screen,edge:edge,positions:points,label:L("Estimated positions"))
     }
 }
 
@@ -117,5 +117,5 @@ func exactLayout(_ prefs:DockPrefs) -> Layout? {
         }
         return floor(edge == .bottom ? r.midX-f.minX : f.maxY-r.midY)
     }
-    return points.isEmpty ? nil : Layout(screen:s,edge:edge,positions:points,label:"辅助功能定位")
+    return points.isEmpty ? nil : Layout(screen:s,edge:edge,positions:points,label:L("Accessibility positioning"))
 }

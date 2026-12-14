@@ -29,3 +29,26 @@ func verify() {
     }
     NSApp.run()
 }
+
+func verifyLanguages() {
+    precondition(AppLanguage.resolve(.system,preferred:["zh-Hant-TW"]) == .traditional)
+    precondition(AppLanguage.resolve(.system,preferred:["zh-Hans-TW"]) == .simplified)
+    precondition(AppLanguage.resolve(.system,preferred:["zh-HK"]) == .traditional)
+    precondition(AppLanguage.resolve(.system,preferred:["fr-FR"]) == .english)
+    precondition(AppLanguage.resolve(.english,preferred:["zh-TW"]) == .english)
+    var baseline = Set<String>()
+    for language in [AppLanguage.english,.simplified,.traditional] {
+        guard let url = Bundle.main.url(forResource:"Localizable",withExtension:"strings",subdirectory:nil,localization:language.rawValue),
+              let dict = try? PropertyListSerialization.propertyList(from:Data(contentsOf:url),format:nil) as? [String:String]
+        else {fatalError("Missing translations")}
+        let keys = Set(dict.keys)
+        if baseline.isEmpty {baseline = keys}
+        precondition(keys == baseline && !keys.isEmpty)
+        for (key,value) in dict {
+            precondition(!value.isEmpty && language.string(key) == value)
+            precondition(key.components(separatedBy:"%d").count == value.components(separatedBy:"%d").count)
+        }
+        print(language.rawValue,language.string("Settings…"),dict.count)
+    }
+    print("OK")
+}

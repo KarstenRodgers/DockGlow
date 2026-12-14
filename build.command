@@ -7,6 +7,7 @@ dir=$(mktemp -d "$PWD/.build.XXXXXX")
 trap 'rm -rf "$dir"' EXIT
 mkdir -p "$dir/AppIcon.iconset" "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/Info.plist"
+cp -R Resources/*.lproj "$app/Contents/Resources/"
 xcrun swift Art/icon.swift "$dir/AppIcon.iconset"
 iconutil -c icns "$dir/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 arches=($(uname -m))

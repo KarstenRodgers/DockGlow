@@ -55,7 +55,7 @@ struct Wallpaper: Equatable {
     static func current(_ screen:NSScreen) -> Wallpaper {
         let ws = NSWorkspace.shared
         var url = ws.desktopImageURL(for:screen)
-        var kind = "桌面图片"
+        var kind = "Desktop picture"
         let dir = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/com.apple.wallpaper")
         // For aerials the workspace can point to DefaultDesktop instead of the chosen asset.
@@ -76,9 +76,9 @@ struct Wallpaper: Equatable {
                     let thumb = dir.appendingPathComponent("aerials/thumbnails/"+id+".png")
                     let movie = dir.appendingPathComponent("aerials/videos/"+id+".mov")
                     if FileManager.default.isReadableFile(atPath:thumb.path) {
-                        url = thumb; kind = "航拍壁纸预览"
+                        url = thumb; kind = "Aerial wallpaper preview"
                     } else if FileManager.default.isReadableFile(atPath:movie.path) {
-                        url = movie; kind = "航拍壁纸首帧"
+                        url = movie; kind = "First frame of aerial wallpaper"
                     }
                 }
             }

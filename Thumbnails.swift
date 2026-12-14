@@ -1,17 +1,62 @@
 import AppKit
 
+// Treat each snapshot as a reconciliation, even when the visible ID list
+// did not change. Missing windows can be mid-animation. New offscreen
+// windows can be launching, or already minimized when we first see them.
+struct ThumbnailHistory {
+    private var initial = true
+    private var known = Set<Int>()
+    private var pending:[Int:TimeInterval] = [:]
+    private var missing:[Int:TimeInterval] = [:]
+    private(set) var minimized = Set<Int>()
+    private(set) var reviewAt = TimeInterval.infinity
+
+    mutating func update(present:Set<Int>, visible:Set<Int>, now:TimeInterval, previouslyVisible:Set<Int> = []) {
+        // A window can become visible before it has usable bounds.
+        known.formUnion(present.intersection(previouslyVisible))
+        reviewAt = now + 0.8
+        pending = pending.filter { present.contains($0.key) && !visible.contains($0.key) }
+        // Positive visibility supersedes a stale offscreen or missing frame.
+        minimized.subtract(visible)
+        for id in known.subtracting(present) {
+            let since = missing[id] ?? now
+            missing[id] = since
+            if now >= since + 0.20 { minimized.remove(id) }
+            else if minimized.contains(id) { reviewAt = min(reviewAt,since+0.20) }
+            if now >= since + 3 {
+                known.remove(id)
+                missing.removeValue(forKey:id)
+            }
+        }
+        for id in present {
+            missing.removeValue(forKey:id)
+            if !initial && !visible.contains(id) && !known.contains(id) {
+                let since = pending[id] ?? now
+                pending[id] = since
+                if now < since + 0.8 {
+                    reviewAt = min(reviewAt,since+0.8)
+                    continue
+                }
+            }
+            pending.removeValue(forKey:id)
+            known.insert(id)
+            if !visible.contains(id) { minimized.insert(id) }
+        }
+        initial = false
+    }
+}
+
 // Core Graphics doesn't label windows as minimized. In permission-free mode,
 // estimate the number of thumbnail tiles from normal offscreen windows.
 // Never request window titles or pixels. Accessibility mode bypasses this code.
 enum Thumbnails {
     // Keep only IDs and bounds in memory. Track changes with WindowServer's
     // lightweight ID list, not a process enumeration on every mouse click.
-    static var observed = Set<Int>()
-    static var firstSnapshot = true
+    static var history = ThumbnailHistory()
     static var previousVisible = Set<Int>()
     static var lastUpdate:TimeInterval = -1
     static var normal:[(id:Int,frame:CGRect)] = []
-    static var minimized = Set<Int>()
+    static var minimized:Set<Int> {history.minimized}
     static var anticipated:[Int:TimeInterval] = [:]
     static var running:[String] = []
     static var owners = Set<Int>()
@@ -25,16 +70,10 @@ enum Thumbnails {
         anticipated = anticipated.filter { $0.value > now && !minimized.contains($0.key) }
         return minimized.union(anticipated.keys).count
     }
-    static func eligible(_ id:Int,visible:Bool,first:Bool,known:Set<Int>) -> Bool {
-        first || visible || known.contains(id)
-    }
-    static func checkVisibility() -> Bool {
+    static func checkVisibility(force:Bool = false) -> Bool {
         guard !owners.isEmpty, let main = NSScreen.screens.first else {return false}
-        let visible = visibleIDs()
-        guard !visible.isEmpty else {return false}
         let now = ProcessInfo.processInfo.systemUptime
-        if visible != previousVisible && now-lastUpdate >= 0.045 {
-            // Confirm the window still exists. Closed windows do not make tiles.
+        if force || now >= history.reviewAt || (now-lastUpdate >= 0.045 && visibleIDs() != previousVisible) {
             _ = count(for:owners,primary:main.frame)
         }
         return effectiveCount() != lastCount
@@ -54,22 +93,22 @@ enum Thumbnails {
     }
     static func reset() {
         normal.removeAll()
-        minimized.removeAll()
+        owners.removeAll()
+        history = ThumbnailHistory()
+        previousVisible.removeAll()
         anticipated.removeAll()
         refreshAt = 0
         lastCount = 0
     }
 
     static func count(for owners: Set<Int>, primary: CGRect) -> Int {
-        guard !owners.isEmpty,
-              let windows = CGWindowListCopyWindowInfo([.optionAll,.excludeDesktopElements],0) as? [Dict]
-        else {return 0}
         let visible = visibleIDs()
-        previousVisible = visible
+        guard let windows = CGWindowListCopyWindowInfo([.optionAll,.excludeDesktopElements],0) as? [Dict]
+        else {return effectiveCount()}
         lastUpdate = ProcessInfo.processInfo.systemUptime
         var existing = Set<Int>()
         normal.removeAll(keepingCapacity:true)
-        var ids = Set<Int>()
+        var onscreen = visible
         for w in windows {
             guard let pid = w["kCGWindowOwnerPID"] as? Int, owners.contains(pid),
                   let id = w["kCGWindowNumber"] as? Int,
@@ -78,15 +117,14 @@ enum Thumbnails {
                   let bounds = w["kCGWindowBounds"] as? Dict,
                   let r = CGRect(dictionaryRepresentation:bounds as CFDictionary),
                   candidate(r,primary:primary) else {continue}
-            let on = visible.contains(id) || w["kCGWindowIsOnscreen"] as? Bool == true
-            guard eligible(id,visible:on,first:firstSnapshot,known:observed) else {continue}
             existing.insert(id)
-            normal.append((id,r))
-            if !visible.contains(id) && w["kCGWindowIsOnscreen"] as? Bool != true {ids.insert(id)}
+            if w["kCGWindowIsOnscreen"] as? Bool == true { onscreen.insert(id) }
+            if onscreen.contains(id) {normal.append((id,r))}
         }
-        observed = existing
-        firstSnapshot = false
-        minimized = ids
+        let previous = minimized
+        history.update(present:existing,visible:onscreen,now:lastUpdate,previouslyVisible:previousVisible)
+        previousVisible = visible
+        for id in previous.union(minimized) {anticipated.removeValue(forKey:id)}
         return effectiveCount()
     }
 

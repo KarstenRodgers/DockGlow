@@ -85,6 +85,11 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
         RunLoop.main.add(t,forMode:.common)
         timer = t
         refresh(true)
+        // Recheck once the first run-loop turn has settled window bounds.
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.20) { [weak self] in
+            guard let self, !self.precise, !self.paused, !self.sleeping else {return}
+            if Thumbnails.checkVisibility(force:true) {self.refresh()}
+        }
         if CommandLine.arguments.contains("--settings") {showSettings()}
         if CommandLine.arguments.contains("--diagnostics") {
             print("DockGlow",Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") ?? "", "Precise:",precise,status)
@@ -144,10 +149,14 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
         let generation = dragGeneration
         if precise {track(for:0.48)}
         checkDockChange()
+        if !precise && Thumbnails.checkVisibility(force:true) { refresh() }
         for delay in [0.045,0.13,0.29,0.56,0.95] {
             DispatchQueue.main.asyncAfter(deadline:.now()+delay) { [weak self] in
                 guard let self, generation == self.dragGeneration else {return}
                 self.checkDockChange()
+                if !self.paused && !self.sleeping && !self.precise && Thumbnails.checkVisibility(force:true) {
+                    self.refresh()
+                }
             }
         }
     }
@@ -209,6 +218,7 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         } else if Thumbnails.checkVisibility() || now >= nextEstimate {refresh()}
     }
+    private var lastReported:Int?
     private var lastProbe:TimeInterval = -1
     private func checkTransition() {
         guard !paused && !sleeping else {return}
@@ -245,8 +255,8 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
                 print("Precise mode:",trusted)
                 fflush(stdout)
             }
-            if precise || force {Thumbnails.reset()}
-            if precise && !wasTrusted {Thumbnails.firstSnapshot = true}
+            if trusted != wasTrusted {Thumbnails.reset()}
+            if force {Thumbnails.refreshAt = 0}
             nextFull = now+4
         }
         if check {lastCheck = now}
@@ -283,6 +293,11 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
             f.contains(p) && (always || (!loading && (samples?.luminance(at:p,on:f) ?? 0) < threshold))
         }
         lights.show(points,size:size,measured:useAX)
+        if CommandLine.arguments.contains("--diagnostics"), !useAX, lastReported != Thumbnails.lastCount {
+            lastReported = Thumbnails.lastCount
+            print("Estimated thumbnails:",Thumbnails.lastCount,"Running tiles:",layout.positions.count)
+            fflush(stdout)
+        }
         let updated = layout.label+" · "+String(format:L("%d of %d white"),points.count,layout.positions.count)
         if status != updated {status = updated;item.button?.toolTip = "DockGlow · "+status}
     }
@@ -357,9 +372,10 @@ final class Controller:NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh(true)
     }
     @objc func pause() {paused.toggle();item.button?.appearsDisabled = paused;refresh(true)}
-    @objc func reload() {source = nil;refresh(true)}
+    @objc func reload() {Thumbnails.reset();source = nil;refresh(true)}
     @objc func quit() {NSApp.terminate(nil)}
     @objc func toggleThumbnails() {
+        Thumbnails.reset()
         settings.set(!settings.bool(forKey:"ignoreThumbnails"),forKey:"ignoreThumbnails")
         refresh(true)
     }

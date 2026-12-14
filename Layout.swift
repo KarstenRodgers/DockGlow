@@ -40,6 +40,7 @@ struct DockPrefs {
         let now = ProcessInfo.processInfo.systemUptime
         let enabled = values["minimize-to-application"] as? Bool != true &&
             !UserDefaults.standard.bool(forKey:"ignoreThumbnails")
+        if !enabled && !Thumbnails.owners.isEmpty {Thumbnails.reset()}
         let rebuild = now >= Thumbnails.refreshAt
         if rebuild {
             Thumbnails.refreshAt = now+7
@@ -49,17 +50,13 @@ struct DockPrefs {
                 if !app.isHidden {owners.insert(Int(app.processIdentifier))}
                 if let id = app.bundleIdentifier, !ids.contains(id) {ids.append(id)}
             }
-            Thumbnails.owners = owners
+            Thumbnails.owners = enabled ? owners : []
             Thumbnails.running = ids
         }
         var count = 0
         if enabled {
             if rebuild {count = Thumbnails.count(for:Thumbnails.owners,primary:NSScreen.screens.first?.frame ?? screen.frame)}
             else {count = Thumbnails.effectiveCount()}
-        } else {
-            Thumbnails.normal.removeAll()
-            Thumbnails.anticipated.removeAll()
-            Thumbnails.minimized.removeAll()
         }
         Thumbnails.lastCount = count
         return estimate(screen,Thumbnails.running,thumbnails:count)

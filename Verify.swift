@@ -89,11 +89,32 @@ func verifyAlignment() {
         precondition(after.positions[1]-before.positions[1] == 38)
         precondition(!Thumbnails.candidate(CGRect(x:0,y:screen.frame.height-500,width:500,height:500),primary:screen.frame))
     }
-    let known = Set([10])
-    precondition(!Thumbnails.eligible(11,visible:false,first:false,known:known))
-    precondition(Thumbnails.eligible(11,visible:true,first:false,known:known))
-    precondition(Thumbnails.eligible(10,visible:false,first:false,known:known))
-    precondition(Thumbnails.eligible(11,visible:false,first:true,known:known))
+    var history = ThumbnailHistory()
+    func check(_ time:Double,_ present:Set<Int>,_ visible:Set<Int>,_ expected:Set<Int>) {
+        history.update(present:present,visible:visible,now:time)
+        precondition(history.minimized == expected)
+    }
+    check(0,[10,11],[10],[11]) // existing minimized window
+    check(0.1,[11],[],[11]) // missing during minimize
+    check(0.3,[10,11],[],[10,11])
+    check(0.4,[10],[],[10,11])
+    check(0.5,[10,11],[11],[10])
+    check(0.6,[10,11],[10,11],[])
+    check(0.7,[10,11,12],[10,11],[]) // app launch
+    check(0.9,[10,11,12],[10,11,12],[])
+    check(1,[10,11,12,13],[10,11,12],[]) // new ID already offscreen
+    check(history.reviewAt,[10,11,12,13],[10,11,12],[13])
+    check(2,[10,11,12],[10,11,12],[13])
+    check(2.3,[10,11,12],[10,11,12],[]) // closed
+    for n in 3...60 {
+        let t = Double(n)
+        check(t,[10,11],[11],[10])
+        check(t+0.15,[10,11],[],[10,11])
+        check(t+0.30,[10,11],[10],[11])
+        check(t+0.45,[10,11],[10,11],[])
+    }
+    history.update(present:[14],visible:[],now:62,previouslyVisible:[14])
+    precondition(history.minimized == [14])
     let glide = Glide(from:[CGPoint(x:513,y:11)],to:[CGPoint(x:475,y:11)],start:0,duration:0.18)
     let steps = (0...12).map {glide.sample(Double($0)/60)[0]}
     precondition(steps.first?.x == 513 && steps.last?.x == 475)
